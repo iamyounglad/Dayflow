@@ -67,7 +67,7 @@ function mergeData(remote,local,base){
  }
  // Deletions are tombstoned and win over stale copies on any device.
  out.deleted={...(out.deleted||{})};
- for(const key of ['tasks','bookings','transactions','notes','packages']){
+ for(const key of ['tasks','bookings','transactions','notes','packages','projects']){
   out.deleted[key]=Array.from(new Set([...(out.deleted[key]||[]),...(mine.deleted?.[key]||[])].map(String)));
   const gone=new Set(out.deleted[key]);
   out[key]=out[key].filter(x=>!gone.has(String(x.id)));
