@@ -1,6 +1,6 @@
 {
-  "name": "DAYFLOW",
-  "short_name": "DAYFLOW",
+  "name": "DAY",
+  "short_name": "DAY",
   "description": "Your day and photography business in sync.",
   "start_url": "./",
   "scope": "./",
