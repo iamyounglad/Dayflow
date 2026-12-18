@@ -4,6 +4,7 @@
 const SUPABASE_URL='https://ldpzftapeyblvrxpmzgu.supabase.co';
 const SUPABASE_KEY='sb_publishable_llsPRa53MTUiBch3fy1S9g_bCAR-jlO';
 const SESSION_KEY='dayflowAuthSession';
+const BASE_KEY='dayflowSyncBase';
 const $=id=>document.getElementById(id);
 let session=null, syncing=false, timer=null, lastRemoteAt=null;
 const message=(s)=>{if($('cloudMessage'))$('cloudMessage').textContent=s};
@@ -36,21 +37,45 @@ function paintAuth(){
  else status(online()?'Offline storage ready':'No internet connection','Sign in to turn on secure cloud sync.','LOCAL');
 }
 function normalize(data){const base={tasks:[],bookings:[],transactions:[],notes:[],packages:[],checks:[false,false,false,false,false],deleted:{}};return {...base,...(data||{}),deleted:{...(data?.deleted||{})},tasks:Array.isArray(data?.tasks)?data.tasks:[],bookings:Array.isArray(data?.bookings)?data.bookings:[],transactions:Array.isArray(data?.transactions)?data.transactions:[],notes:Array.isArray(data?.notes)?data.notes:[],packages:Array.isArray(data?.packages)?data.packages:[],checks:Array.isArray(data?.checks)?data.checks:base.checks};}
-function mergeData(remote,local){
- const out=normalize(remote),mine=normalize(local);
+function same(a,b){return JSON.stringify(a??null)===JSON.stringify(b??null)}
+function mergeData(remote,local,base){
+ const out=normalize(remote),mine=normalize(local),prior=base?normalize(base):null,conflicts=[];
  for(const key of ['tasks','bookings','transactions','notes','packages']){
-  const map=new Map((out[key]||[]).map(x=>[String(x.id),x]));
-  for(const x of mine[key]||[])map.set(String(x.id),x);
-  out[key]=Array.from(map.values());
+  const rm=new Map(out[key].map(x=>[String(x.id),x])), lm=new Map(mine[key].map(x=>[String(x.id),x]));
+  const bm=new Map((prior?.[key]||[]).map(x=>[String(x.id),x]));
+  const ids=new Set([...rm.keys(),...lm.keys(),...bm.keys()]);
+  const merged=[];
+  for(const id of ids){
+   const r=rm.get(id),l=lm.get(id),b=bm.get(id);
+   if(!prior){
+    // On first connection, never overwrite an existing cloud record with an
+    // untracked local copy. New local-only records are still uploaded.
+    if(r)merged.push(r);else if(l)merged.push(l);
+    continue;
+   }
+   const lc=!same(l,b), rc=!same(r,b);
+   if(lc&&rc&&!same(l,r)){
+    if(r)merged.push(r);
+    conflicts.push(key+':'+id);
+   }else if(lc){if(l)merged.push(l)}
+   else if(rc){if(r)merged.push(r)}
+   else if(r||l){merged.push(r??l)}
+  }
+  out[key]=merged;
  }
+ // Deletions are tombstoned and win over stale copies on any device.
  out.deleted={...(out.deleted||{})};
  for(const key of ['tasks','bookings','transactions','notes','packages']){
   out.deleted[key]=Array.from(new Set([...(out.deleted[key]||[]),...(mine.deleted?.[key]||[])].map(String)));
   const gone=new Set(out.deleted[key]);
   out[key]=out[key].filter(x=>!gone.has(String(x.id)));
  }
- out.checks=mine.checks||out.checks;
- return out;
+ if(prior){
+  const localChecksChanged=!same(mine.checks,prior.checks),remoteChecksChanged=!same(normalize(remote).checks,prior.checks);
+  out.checks=localChecksChanged&&!remoteChecksChanged?mine.checks:normalize(remote).checks;
+  if(localChecksChanged&&remoteChecksChanged&&!same(mine.checks,normalize(remote).checks))conflicts.push('checklist');
+ }else out.checks=normalize(remote).checks;
+ return {data:out,conflicts};
 }
 async function getRemote(token){
  const rows=await api('/rest/v1/dayflow_data?select=data,revision,updated_at&user_id=eq.'+encodeURIComponent(session.user.id),{},token);
@@ -64,14 +89,21 @@ async function putRemote(data,token,revision){
 async function syncNow(){
  if(syncing)return; if(!session?.access_token){paintAuth();return}
  if(!online()){status('Offline — changes saved locally','Your changes will sync after internet returns.','QUEUED');return}
- syncing=true;status('Syncing your records…','Checking cloud changes before updating.','SYNC');
+ syncing=true;status('Syncing your records…','Comparing this device with your cloud copy.','SYNC');
  try{
   const token=await accessToken(),remote=await getRemote(token);
-  const merged=remote?mergeData(remote.data,db):normalize(db);
-  db=merged;localStorage.setItem('dayflowData',JSON.stringify(db));render();
+  let base=null;try{base=JSON.parse(localStorage.getItem(BASE_KEY)||'null')}catch{base=null}
+  const result=mergeData(remote?.data||null,db,base);
+  db=result.data;localStorage.setItem('dayflowData',JSON.stringify(db));render();
   await putRemote(db,token,(remote?.revision||0)+1);
-  status('All caught up','Your records are saved on this device and in your private cloud account.','SYNCED');
-  message('Last successful sync: '+new Date().toLocaleString());
+  localStorage.setItem(BASE_KEY,JSON.stringify(db));
+  if(result.conflicts.length){
+   status('Sync completed — review conflicts','Some records changed on both devices. Cloud versions were kept to prevent silent overwrites.','REVIEW');
+   message('Potential conflicts: '+result.conflicts.slice(0,8).join(', ')+(result.conflicts.length>8?'…':'')+'. Compare the devices before editing those records again.');
+  }else{
+   status('All caught up','Your records are saved on this device and in your private cloud account.','SYNCED');
+   message('Last successful sync: '+new Date().toLocaleString());
+  }
  }catch(e){
   status('Sync needs attention','Your local records are safe. '+e.message,'PENDING');
   message('Cloud sync paused: '+e.message);
