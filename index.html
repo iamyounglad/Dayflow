@@ -160,5 +160,5 @@ $('enableNotifications').onclick=async()=>{if(!('Notification'in window)){$('not
 $('testNotification').onclick=()=>{if(!('Notification'in window)||Notification.permission!=='granted'){$('notificationStatus').textContent='Enable notifications first.';return}new Notification('DAY · Notifications are working',{body:'You will see reminders for due tasks and shoots while DAY is open.',icon:'./icons/dayflow.svg'});$('notificationStatus').textContent='Test notification sent.'};
 if('Notification'in window)$('notificationStatus').textContent=Notification.permission==='granted'?'Notifications are enabled.':Notification.permission==='denied'?'Notifications blocked in browser settings.':'Tap Enable notifications to allow reminders.';
 checkDAYNotifications();setInterval(checkDAYNotifications,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDAYNotifications()});
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script><script src="./cloud.js?v=19"></script></body></html>
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
+</script><script src="./cloud.js?v=20"></script></body></html>
