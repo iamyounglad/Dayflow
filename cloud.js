@@ -109,6 +109,7 @@ async function syncNow(){
   message('Cloud sync paused: '+e.message+(String(e.message).includes('DAYFLOW_SYNC_CONFLICT')?' Another device saved first. Tap Sync now to compare the latest cloud copy.':''));
  }finally{syncing=false}
 }
+window.dayflowAuth={async resetPassword(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/recover',{method:'POST',body:JSON.stringify({email,redirect_to:location.origin+location.pathname})});return 'Password reset email sent. Check your inbox and spam folder.'},async resendVerification(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/resend',{method:'POST',body:JSON.stringify({type:'signup',email})});return 'Verification email requested. Check your inbox and spam folder.'}};
 window.dayflowQueueSync=()=>{
  if(!session?.access_token||!online())return;
  clearTimeout(timer);timer=setTimeout(syncNow,1300);
@@ -126,7 +127,7 @@ async function signUp(){
  if(!email||!password)return message('Enter your email and password.');
  if(password.length<8)return message('Use a password with at least 8 characters.');
  message('Creating your private DAYFLOW account…');
- try{const s=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password})});
+ try{const s=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password,options:{email_redirect_to:location.origin+location.pathname}})});
  if(s?.access_token){storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Account created. Syncing your records…');await syncNow();}
  else message('Account created. Check your email to confirm it, then sign in here.');}
  catch(e){message(e.message)}
