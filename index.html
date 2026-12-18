@@ -166,4 +166,4 @@ $('testNotification').onclick=()=>{if(!('Notification'in window)||Notification.p
 if('Notification'in window)$('notificationStatus').textContent=Notification.permission==='granted'?'Notifications are enabled.':Notification.permission==='denied'?'Notifications blocked in browser settings.':'Tap Enable notifications to allow reminders.';
 checkDAYNotifications();setInterval(checkDAYNotifications,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDAYNotifications()});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
-</script><script src="./cloud.js?v=21"></script></body></html>
+</script><script src="./cloud.js?v=22"></script></body></html>
