@@ -121,6 +121,7 @@ async function signIn(){
  if(!email||!password)return message('Enter your email and password.');
  message('Signing in…');
  try{const s=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});
+ if(s?.user&&!s.user.email_confirmed_at&&!s.user.confirmed_at){storeSession(null);message('Your email is not verified yet. Open the confirmation email, then sign in again. You can use Resend verification if needed.');return;}
  storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Signed in. Preparing your records…');await syncNow();}
  catch(e){message(e.message)}
 }
@@ -130,8 +131,8 @@ async function signUp(){
  if(password.length<8)return message('Use a password with at least 8 characters.');
  message('Creating your private DAYFLOW account…');
  try{const s=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password,options:{email_redirect_to:location.origin+location.pathname}})});
- if(s?.access_token){storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Account created. Syncing your records…');await syncNow();}
- else message('Account created. Check your email to confirm it, then sign in here.');}
+ if(s?.access_token&&s?.user&&(s.user.email_confirmed_at||s.user.confirmed_at)){storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Account created and email verified. Syncing your records…');await syncNow();}
+ else{storeSession(null);message('Account created. Check your email to confirm it, then sign in here.');}}
  catch(e){message(e.message)}
 }
 function signOut(){if(!confirm('Sign out of DAYFLOW cloud sync? Your records will remain saved on this device and in your private cloud account.'))return;storeSession(null);$('authGate').hidden=false;$('.app').classList.add('auth-locked');gateSet('signin');$('gatePassword').value='';$('gateMessage').textContent='Signed out. Sign in to reopen your private workspace.';message('Signed out. Your local records remain on this device.');}
