@@ -186,5 +186,5 @@ async function handleAuthReturn(){
  }else if(q.get('error_description')){message(decodeURIComponent(q.get('error_description').replace(/\\+/g,' ')));history.replaceState({},document.title,location.pathname)}
 }
 readSession();paintAuth();\nhandleAuthReturn();
-if(session?.access_token){window.dispatchEvent(new Event('dayflow-authenticated'));if(online())setTimeout(syncNow,500)}
+if(session?.access_token){const savedOwner=localStorage.getItem(LOCAL_OWNER_KEY);if(session.user?.id&&savedOwner&&savedOwner!==session.user.id){storeSession(null);message('Saved account does not match this device workspace. Please sign in again.');}else if(online()){setTimeout(syncNow,500)}else if(session.user?.id&&savedOwner===session.user.id){window.dispatchEvent(new Event('dayflow-authenticated'));}}
 })();
