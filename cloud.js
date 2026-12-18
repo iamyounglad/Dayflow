@@ -186,8 +186,9 @@ async function handleAuthReturn(){
  }else if(q.get('error_description')){message(decodeURIComponent(q.get('error_description').replace(/\\+/g,' ')));history.replaceState({},document.title,location.pathname)}
 }
 readSession();paintAuth();
+const authCallbackPending=new URLSearchParams(location.search).has('token_hash')||new URLSearchParams(location.search).has('error_description')||new URLSearchParams(location.hash.replace(/^#/ ,'' )).has('access_token');
 handleAuthReturn();
-if(session?.access_token){
+if(session?.access_token&&!authCallbackPending){
  const savedOwner=localStorage.getItem(LOCAL_OWNER_KEY);
  if(session.user?.id&&savedOwner&&savedOwner!==session.user.id){
   storeSession(null);message('Saved account does not match this device workspace. Please sign in again.');
