@@ -11,7 +11,8 @@ const message=(s)=>{if($('cloudMessage'))$('cloudMessage').textContent=s};
 const status=(title,detail,badge)=>{if($('cloudState'))$('cloudState').textContent=title;if($('cloudDetail'))$('cloudDetail').textContent=detail;if($('cloudBadge'))$('cloudBadge').textContent=badge};
 const online=()=>navigator.onLine;
 const readSession=()=>{try{session=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{session=null}};
-const storeSession=s=>{session=s; if(s)localStorage.setItem(SESSION_KEY,JSON.stringify(s));else localStorage.removeItem(SESSION_KEY);paintAuth();if(s?.access_token)window.dispatchEvent(new Event('dayflow-authenticated'))};
+const LOCAL_OWNER_KEY='dayflowLocalOwner';
+const storeSession=s=>{const owner=localStorage.getItem(LOCAL_OWNER_KEY);if(s?.user?.id&&owner&&owner!==s.user.id){db={tasks:[],bookings:[],transactions:[],notes:[],packages:[],checks:[false,false,false,false,false],deleted:{}};localStorage.setItem('dayflowData',JSON.stringify(db));localStorage.removeItem(BASE_KEY);if(typeof render==='function')render();message('Switched account. Loaded a clean private workspace for this user.');}session=s;if(s)localStorage.setItem(SESSION_KEY,JSON.stringify(s));else localStorage.removeItem(SESSION_KEY);paintAuth();if(s?.access_token)window.dispatchEvent(new Event('dayflow-authenticated'))};
 async function api(path,opts={},token){
  const headers={'apikey':SUPABASE_KEY,'Content-Type':'application/json',...(opts.headers||{})};
  if(token)headers.Authorization='Bearer '+token;
@@ -97,6 +98,7 @@ async function syncNow(){
   db=result.data;localStorage.setItem('dayflowData',JSON.stringify(db));render();
   await putRemote(db,token,remote?.revision||0);
   localStorage.setItem(BASE_KEY,JSON.stringify(db));
+  if(session?.user?.id)localStorage.setItem(LOCAL_OWNER_KEY,session.user.id);
   if(result.conflicts.length){
    status('Sync completed — review conflicts','Some records changed on both devices. Cloud versions were kept to prevent silent overwrites.','REVIEW');
    message('Potential conflicts: '+result.conflicts.slice(0,8).join(', ')+(result.conflicts.length>8?'…':'')+'. Compare the devices before editing those records again.');
