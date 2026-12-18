@@ -8,7 +8,7 @@ DAYFLOW is a mobile-first, installable planner and photography-business organize
 3. In Chrome, tap **⋮ → Install app** (or **Add to Home screen**).
 4. Launch DAYFLOW from the new home-screen icon. It opens in an app-like standalone window.
 
-## Features
+## Branding\n- Premium DAYFLOW app icon: dark graphite, metallic silver D mark, gold orbit/check and electric-blue lens accent. Chrome-installed shortcuts use this updated artwork.\n\n## Features
 - Daily planner with categories, due dates and completion
 - Photography client bookings and package price list
 - Income, expenses, net balance and savings calculator
