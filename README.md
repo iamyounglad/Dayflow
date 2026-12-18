@@ -3,12 +3,12 @@
 DAY is a mobile-first, installable planner and photography-business organizer with online account access and local-first records.
 
 ## Use DAY on Android now
-1. Open https://iamyounglad.github.io/DAY/ in **Google Chrome** on your phone.
+1. Open https://iamyounglad.github.io/Dayflow/ in **Google Chrome** on your phone.
 2. Sign up or sign in. Complete the email verification if requested.
 3. In Chrome, tap **⋮ → Install app** (or **Add to Home screen**).
 4. Launch DAY from the new home-screen icon. It opens in an app-like standalone window.
 
-## Branding\n- Premium DAY app icon: dark graphite, metallic silver D mark, gold orbit/check and electric-blue lens accent. Chrome-installed shortcuts use this updated artwork.\n\n## Features
+## Branding\n- Clean DAY app icon: a dark rounded tile with a crisp white D/check symbol and restrained blue accent.\n\n## Features
 - Daily planner with categories, due dates and completion
 - Photography client bookings and package price list
 - Income, expenses, net balance and savings calculator
