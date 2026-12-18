@@ -153,8 +153,8 @@ async function handleAuthReturn(){
   history.replaceState({},document.title,location.pathname);
  }else if(h.get('access_token')){
   const expires=Number(h.get('expires_in')||3600);
-  storeSession({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')||'',token_type:h.get('token_type')||'bearer',expires_at:Date.now()+expires*1000,user:null});
-  try{const user=await api('/auth/v1/user',{},session.access_token);storeSession({...session,user});message('Email link confirmed. Signing you in…');}catch(e){message('Link accepted, but session setup needs a sign-in: '+e.message)}
+  const pending={access_token:h.get('access_token'),refresh_token:h.get('refresh_token')||'',token_type:h.get('token_type')||'bearer',expires_at:Date.now()+expires*1000};
+  try{const user=await api('/auth/v1/user',{},pending.access_token);storeSession({...pending,user});message('Email link confirmed. Signing you in…');}catch(e){message('Link accepted, but session setup needs a sign-in: '+e.message)}
   history.replaceState({},document.title,location.pathname);
  }else if(q.get('error_description')){message(decodeURIComponent(q.get('error_description').replace(/\\+/g,' ')));history.replaceState({},document.title,location.pathname)}
 }
