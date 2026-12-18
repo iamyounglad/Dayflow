@@ -32,7 +32,7 @@ function addTask(){let v=$('task').value.trim();if(!v)return;db.tasks.push({id:D
 function addBooking(){if(!$('client').value.trim())return;db.bookings.push({id:Date.now(),client:$('client').value,date:$('shootDate').value,pkg:$('package').value,price:+$('price').value||0});['client','shootDate','package','price'].forEach(x=>$(x).value='');save()}function addPackage(){if(!$('packName').value.trim())return;db.packages.push({id:Date.now(),name:$('packName').value,price:+$('packPrice').value||0});$('packName').value=$('packPrice').value='';save()}
 function addTx(){if(!(+ $('txAmount').value>0)){alert('Enter an amount greater than zero.');$('txAmount').focus();return;}db.transactions.push({id:Date.now(),type:$('txType').value,amount:+$('txAmount').value,desc:$('txDesc').value,date:localDate()});$('txAmount').value=$('txDesc').value='';save()}function addNote(){if(!$('noteTitle').value.trim()&&!$('noteBody').value.trim())return;db.notes.push({id:Date.now(),title:$('noteTitle').value,body:$('noteBody').value});$('noteTitle').value=$('noteBody').value='';save()}
 function del(k,id){if(!confirm('Delete this record?'))return;db[k]=db[k].filter(x=>x.id!==id);save()}
-function validDate(v){return !v||/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T00:00:00'))}
+function validDate(v){if(!v)return true;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(!m)return false;const d=new Date(+m[1],+m[2]-1,+m[3]);return d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]}
 function editRecord(k,id){
  const x=db[k].find(v=>v.id===id);if(!x)return;
  const ask=(label,value)=>prompt(label,value??'');
