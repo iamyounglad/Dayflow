@@ -74,7 +74,7 @@ function mergeData(remote,local,base){
   const localChecksChanged=!same(mine.checks,prior.checks),remoteChecksChanged=!same(normalize(remote).checks,prior.checks);
   out.checks=localChecksChanged&&!remoteChecksChanged?mine.checks:normalize(remote).checks;
   if(localChecksChanged&&remoteChecksChanged&&!same(mine.checks,normalize(remote).checks))conflicts.push('checklist');
- }else out.checks=normalize(remote).checks;
+ }else out.checks=remote?normalize(remote).checks:mine.checks;
  return {data:out,conflicts};
 }
 async function getRemote(token){
