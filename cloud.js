@@ -143,20 +143,32 @@ if($('cloudSignOut'))$('cloudSignOut').addEventListener('click',signOut);
 if($('cloudSyncNow'))$('cloudSyncNow').addEventListener('click',syncNow);
 window.addEventListener('online',onOnline);window.addEventListener('offline',onOffline);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session?.access_token&&online())syncNow()});
-// Complete Supabase email-verification and password-recovery return links.
+// Handle Supabase verification and recovery callbacks without treating a reset link as normal sign-in.
+async function finishRecovery(accessToken){
+ const next=prompt('Email verified for password recovery. Enter your new password (at least 8 characters):');
+ if(!next||next.length<8){message('Password reset not completed. Request a fresh reset link to try again.');return}
+ try{await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:next})},accessToken);message('Password updated successfully. Please sign in with your new password.');}
+ catch(e){message('Could not update password: '+e.message)}
+}
 async function handleAuthReturn(){
  const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.replace(/^#/ ,''));
- const tokenHash=q.get('token_hash'),type=q.get('type');
+ const tokenHash=q.get('token_hash'),type=q.get('type')||h.get('type');
  if(tokenHash&&type){
   try{const verified=await api('/auth/v1/verify',{method:'POST',body:JSON.stringify({token_hash:tokenHash,type})});
-   if(verified?.access_token){storeSession({...verified,expires_at:Date.now()+(verified.expires_in||3600)*1000});message(type==='recovery'?'Password recovery verified. You can now sign in with your updated password.':'Email verified. Your DAYFLOW account is ready.');}
-   else message('Email link accepted. Return to sign in to continue.');
+   if(verified?.access_token){
+    if(type==='recovery'){await finishRecovery(verified.access_token);storeSession(null);}
+    else{storeSession({...verified,expires_at:Date.now()+(verified.expires_in||3600)*1000});message('Email verified. Your DAYFLOW account is ready.');}
+   }else message('Email link accepted. Return to sign in to continue.');
   }catch(e){message('Email link could not be confirmed: '+e.message+'. You can request a fresh verification email.');}
   history.replaceState({},document.title,location.pathname);
  }else if(h.get('access_token')){
   const expires=Number(h.get('expires_in')||3600);
   const pending={access_token:h.get('access_token'),refresh_token:h.get('refresh_token')||'',token_type:h.get('token_type')||'bearer',expires_at:Date.now()+expires*1000};
-  try{const user=await api('/auth/v1/user',{},pending.access_token);storeSession({...pending,user});message('Email link confirmed. Signing you in…');}catch(e){message('Link accepted, but session setup needs a sign-in: '+e.message)}
+  try{
+   const user=await api('/auth/v1/user',{},pending.access_token);
+   if(type==='recovery'){await finishRecovery(pending.access_token);storeSession(null);}
+   else{storeSession({...pending,user});message('Email link confirmed. Signing you in…');}
+  }catch(e){message('Link accepted, but session setup needs a sign-in: '+e.message)}
   history.replaceState({},document.title,location.pathname);
  }else if(q.get('error_description')){message(decodeURIComponent(q.get('error_description').replace(/\\+/g,' ')));history.replaceState({},document.title,location.pathname)}
 }
