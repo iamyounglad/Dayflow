@@ -32,7 +32,7 @@ jobs:
           for required in ("authGate", "cloudSignIn", "cloudSignUp", "cloudSyncNow", "cloudSignOut"):
               assert f'id="{required}"' in html, f"Missing required auth/sync control: {required}"
           assert 'name="viewport"' in html, "Missing mobile viewport metadata"
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.I)
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, re.I | re.S)
           assert scripts, "No inline application script found"
           for i, script in enumerate(scripts):
               Path(f"/tmp/dayflow-inline-{i}.js").write_text(script)
