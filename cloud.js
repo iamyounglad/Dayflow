@@ -82,9 +82,9 @@ async function getRemote(token){
  return Array.isArray(rows)&&rows.length?rows[0]:null;
 }
 async function putRemote(data,token,revision){
- const row={user_id:session.user.id,data,revision,updated_at:new Date().toISOString()};
- await api('/rest/v1/dayflow_data?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)},token);
- lastRemoteAt=row.updated_at;
+ const next=await api('/rest/v1/rpc/dayflow_sync_write',{method:'POST',body:JSON.stringify({p_data:data,p_expected_revision:revision||0})},token);
+ lastRemoteAt=new Date().toISOString();
+ return Number(next);
 }
 async function syncNow(){
  if(syncing)return; if(!session?.access_token){paintAuth();return}
@@ -95,7 +95,7 @@ async function syncNow(){
   let base=null;try{base=JSON.parse(localStorage.getItem(BASE_KEY)||'null')}catch{base=null}
   const result=mergeData(remote?.data||null,db,base);
   db=result.data;localStorage.setItem('dayflowData',JSON.stringify(db));render();
-  await putRemote(db,token,(remote?.revision||0)+1);
+  await putRemote(db,token,remote?.revision||0);
   localStorage.setItem(BASE_KEY,JSON.stringify(db));
   if(result.conflicts.length){
    status('Sync completed — review conflicts','Some records changed on both devices. Cloud versions were kept to prevent silent overwrites.','REVIEW');
@@ -106,7 +106,7 @@ async function syncNow(){
   }
  }catch(e){
   status('Sync needs attention','Your local records are safe. '+e.message,'PENDING');
-  message('Cloud sync paused: '+e.message);
+  message('Cloud sync paused: '+e.message+(String(e.message).includes('DAYFLOW_SYNC_CONFLICT')?' Another device saved first. Tap Sync now to compare the latest cloud copy.':''));
  }finally{syncing=false}
 }
 window.dayflowQueueSync=()=>{
