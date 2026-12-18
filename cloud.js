@@ -11,7 +11,7 @@ const message=(s)=>{if($('cloudMessage'))$('cloudMessage').textContent=s};
 const status=(title,detail,badge)=>{if($('cloudState'))$('cloudState').textContent=title;if($('cloudDetail'))$('cloudDetail').textContent=detail;if($('cloudBadge'))$('cloudBadge').textContent=badge};
 const online=()=>navigator.onLine;
 const readSession=()=>{try{session=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{session=null}};
-const storeSession=s=>{session=s; if(s)localStorage.setItem(SESSION_KEY,JSON.stringify(s));else localStorage.removeItem(SESSION_KEY);paintAuth()};
+const storeSession=s=>{session=s; if(s)localStorage.setItem(SESSION_KEY,JSON.stringify(s));else localStorage.removeItem(SESSION_KEY);paintAuth();if(s?.access_token)window.dispatchEvent(new Event('dayflow-authenticated'))};
 async function api(path,opts={},token){
  const headers={'apikey':SUPABASE_KEY,'Content-Type':'application/json',...(opts.headers||{})};
  if(token)headers.Authorization='Bearer '+token;
@@ -141,5 +141,5 @@ if($('cloudSyncNow'))$('cloudSyncNow').addEventListener('click',syncNow);
 window.addEventListener('online',onOnline);window.addEventListener('offline',onOffline);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session?.access_token&&online())syncNow()});
 readSession();paintAuth();
-if(session?.access_token&&online())setTimeout(syncNow,500);
+if(session?.access_token){window.dispatchEvent(new Event('dayflow-authenticated'));if(online())setTimeout(syncNow,500)}
 })();
