@@ -1,4 +1,4 @@
-/* DAYFLOW secure cloud sync. Local records remain usable without internet. */
+/* DAY secure cloud sync. Local records remain usable without internet. */
 (()=>{
 'use strict';
 const SUPABASE_URL='https://ldpzftapeyblvrxpmzgu.supabase.co';
@@ -108,10 +108,10 @@ async function syncNow(){
   }
  }catch(e){
   status('Sync needs attention','Your local records are safe. '+e.message,'PENDING');
-  message('Cloud sync paused: '+e.message+(String(e.message).includes('DAYFLOW_SYNC_CONFLICT')?' Another device saved first. Tap Sync now to compare the latest cloud copy.':''));
+  message('Cloud sync paused: '+e.message+(String(e.message).includes('DAY_SYNC_CONFLICT')?' Another device saved first. Tap Sync now to compare the latest cloud copy.':''));
  }finally{syncing=false}
 }
-window.dayflowAuth={async createAccount(email,password){email=String(email||'').trim();if(!email)throw new Error('Enter your email address first.');if(!password||password.length<8)throw new Error('Use a password with at least 8 characters.');message('Creating your private DAYFLOW account…');const s=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password,options:{email_redirect_to:location.origin+location.pathname}})});if(s?.access_token&&s?.user&&(s.user.email_confirmed_at||s.user.confirmed_at)){storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Account created and email verified. Syncing your records…');await syncNow();return 'Account created. Your private workspace is ready.';}storeSession(null);return 'Account created. Check your email to confirm it, then sign in here.';},async resetPassword(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/recover',{method:'POST',body:JSON.stringify({email,redirect_to:location.origin+location.pathname})});return 'Password reset email sent. Check your inbox and spam folder.'},async resendVerification(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/resend',{method:'POST',body:JSON.stringify({type:'signup',email})});return 'Verification email requested. Check your inbox and spam folder.'}};
+window.dayflowAuth={async createAccount(email,password){email=String(email||'').trim();if(!email)throw new Error('Enter your email address first.');if(!password||password.length<8)throw new Error('Use a password with at least 8 characters.');message('Creating your private DAY account…');const s=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password,options:{email_redirect_to:location.origin+location.pathname}})});if(s?.access_token&&s?.user&&(s.user.email_confirmed_at||s.user.confirmed_at)){storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Account created and email verified. Syncing your records…');await syncNow();return 'Account created. Your private workspace is ready.';}storeSession(null);return 'Account created. Check your email to confirm it, then sign in here.';},async resetPassword(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/recover',{method:'POST',body:JSON.stringify({email,redirect_to:location.origin+location.pathname})});return 'Password reset email sent. Check your inbox and spam folder.'},async resendVerification(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/resend',{method:'POST',body:JSON.stringify({type:'signup',email})});return 'Verification email requested. Check your inbox and spam folder.'}};
 window.dayflowQueueSync=()=>{
  if(!session?.access_token||!online())return;
  clearTimeout(timer);timer=setTimeout(syncNow,1300);
@@ -129,15 +129,15 @@ async function signUp(){
  const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
  if(!email||!password)return message('Enter your email and password.');
  if(password.length<8)return message('Use a password with at least 8 characters.');
- message('Creating your private DAYFLOW account…');
+ message('Creating your private DAY account…');
  try{const s=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email,password,options:{email_redirect_to:location.origin+location.pathname}})});
  if(s?.access_token&&s?.user&&(s.user.email_confirmed_at||s.user.confirmed_at)){storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Account created and email verified. Syncing your records…');await syncNow();}
  else{storeSession(null);message('Account created. Check your email to confirm it, then sign in here.');}}
  catch(e){message(e.message)}
 }
-function signOut(){if(!confirm('Sign out of DAYFLOW cloud sync? Your records will remain saved on this device and in your private cloud account.'))return;storeSession(null);$('authGate').hidden=false;$('.app').classList.add('auth-locked');gateSet('signin');$('gatePassword').value='';$('gateMessage').textContent='Signed out. Sign in to reopen your private workspace.';message('Signed out. Your local records remain on this device.');}
+function signOut(){if(!confirm('Sign out of DAY cloud sync? Your records will remain saved on this device and in your private cloud account.'))return;storeSession(null);$('authGate').hidden=false;$('.app').classList.add('auth-locked');gateSet('signin');$('gatePassword').value='';$('gateMessage').textContent='Signed out. Sign in to reopen your private workspace.';message('Signed out. Your local records remain on this device.');}
 function onOnline(){paintAuth();if(session?.access_token)syncNow()}
-function onOffline(){paintAuth();status('Offline — changes saved locally','DAYFLOW will sync when your connection returns.','QUEUED')}
+function onOffline(){paintAuth();status('Offline — changes saved locally','DAY will sync when your connection returns.','QUEUED')}
 if($('cloudSignIn'))$('cloudSignIn').addEventListener('click',signIn);
 if($('cloudSignUp'))$('cloudSignUp').addEventListener('click',signUp);
 if($('cloudSignOut'))$('cloudSignOut').addEventListener('click',signOut);
@@ -147,7 +147,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session?.
 // Handle Supabase verification and recovery callbacks without treating a reset link as normal sign-in.
 async function finishRecovery(accessToken){
  const gate=$('authGate'),side=gate?.querySelector('.auth-form-side');
- if(!gate||!side){message('Password recovery opened. Please request a new reset link and open it in DAYFLOW.');return}
+ if(!gate||!side){message('Password recovery opened. Please request a new reset link and open it in DAY.');return}
  gate.hidden=false;$('.app')?.classList.add('auth-locked');
  const original=side.innerHTML;
  side.innerHTML='<h2>Choose a new password</h2><p class="muted">Your reset link is verified. Set a new password to finish recovery.</p><form id="dayflowRecoveryForm"><label>New password<input id="dayflowNewPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label><label>Confirm new password<input id="dayflowConfirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Repeat your password"></label><button class="primary" type="submit">Update password</button></form><div class="auth-message" id="dayflowRecoveryMessage" aria-live="polite"></div><div class="auth-switch"><button id="dayflowRecoveryBack" type="button">Back to sign in</button></div>';
@@ -170,7 +170,7 @@ async function handleAuthReturn(){
   try{const verified=await api('/auth/v1/verify',{method:'POST',body:JSON.stringify({token_hash:tokenHash,type})});
    if(verified?.access_token){
     if(type==='recovery'){await finishRecovery(verified.access_token);storeSession(null);}
-    else{storeSession({...verified,expires_at:Date.now()+(verified.expires_in||3600)*1000});message('Email verified. Your DAYFLOW account is ready.');}
+    else{storeSession({...verified,expires_at:Date.now()+(verified.expires_in||3600)*1000});message('Email verified. Your DAY account is ready.');}
    }else message('Email link accepted. Return to sign in to continue.');
   }catch(e){message('Email link could not be confirmed: '+e.message+'. You can request a fresh verification email.');}
   history.replaceState({},document.title,location.pathname);
