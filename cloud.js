@@ -134,7 +134,7 @@ async function signUp(){
  else message('Account created. Check your email to confirm it, then sign in here.');}
  catch(e){message(e.message)}
 }
-function signOut(){if(!confirm('Sign out of DAYFLOW cloud sync? Your records will remain on this device.'))return;storeSession(null);message('Signed out. Your local records are unchanged.');}
+function signOut(){if(!confirm('Sign out of DAYFLOW cloud sync? Your records will remain saved on this device and in your private cloud account.'))return;storeSession(null);$('authGate').hidden=false;$('.app').classList.add('auth-locked');gateSet('signin');$('gatePassword').value='';$('gateMessage').textContent='Signed out. Sign in to reopen your private workspace.';message('Signed out. Your local records remain on this device.');}
 function onOnline(){paintAuth();if(session?.access_token)syncNow()}
 function onOffline(){paintAuth();status('Offline — changes saved locally','DAYFLOW will sync when your connection returns.','QUEUED')}
 if($('cloudSignIn'))$('cloudSignIn').addEventListener('click',signIn);
