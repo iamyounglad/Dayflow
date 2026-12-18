@@ -42,18 +42,23 @@ jobs:
         run: |
           node --check cloud.js
           for file in /tmp/dayflow-inline-*.js; do node --check "$file"; done
-  deploy:
+  build:
     needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          name: dayflow-pages
+          path: .
+  deploy:
+    needs: build
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          name: dayflow-pages
-          path: .
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
