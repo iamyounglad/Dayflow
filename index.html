@@ -56,9 +56,12 @@ function editRecord(k,id){
   Object.assign(x,{client:client.trim(),date:date.trim(),pkg:pkg.trim(),price:+price});
  }else if(k==='transactions'){
   const desc=ask('Description',x.desc);if(desc===null)return;
+  const type=ask('Type (income or expense)',x.type||'expense');if(type===null)return;
   const amount=ask('Amount (₦)',String(x.amount));if(amount===null)return;
+  if(!desc.trim())return fail('A transaction description is required.');
+  if(!['income','expense'].includes(type.trim().toLowerCase()))return fail('Type must be income or expense.');
   if(!Number.isFinite(+amount)||+amount<=0)return fail('Enter an amount greater than zero.');
-  Object.assign(x,{desc:desc.trim(),amount:+amount});
+  Object.assign(x,{desc:desc.trim(),type:type.trim().toLowerCase(),amount:+amount});
  }else if(k==='notes'){
   const title=ask('Note title',x.title);if(title===null)return;
   const body=ask('Note content',x.body);if(body===null)return;
