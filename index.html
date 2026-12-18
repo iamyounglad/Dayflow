@@ -69,7 +69,8 @@ function saveEditor(event){
   const client=get('client'),date=get('date'),pkg=get('pkg'),price=get('price'),paid=get('paid'),status=get('status');
   if(!client)return alert('A client name is required.');
   if(!validDate(date))return alert('Choose a valid shoot date.');
-  if(price===''||!Number.isFinite(+price)||+price<0)return alert('Enter a valid fee.');\n  if(paid===''||!Number.isFinite(+paid)||+paid<0||+paid>+price)return alert('Amount paid must be between zero and the agreed fee.');
+  if(price===''||!Number.isFinite(+price)||+price<0)return alert('Enter a valid fee.');
+  if(paid===''||!Number.isFinite(+paid)||+paid<0||+paid>+price)return alert('Amount paid must be between zero and the agreed fee.');
   if(!['enquiry','confirmed','completed','cancelled'].includes(status))return alert('Choose a valid booking status.');
   Object.assign(x,{client,phone:get('phone'),date,pkg,price:+price,paid:+paid,notes:get('notes'),status});
  }else if(key==='transactions'){
