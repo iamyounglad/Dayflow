@@ -39,7 +39,7 @@ function addTx(){if(!(+ $('txAmount').value>0)){alert('Enter an amount greater t
 function del(k,id){if(!confirm('Delete this record?'))return;db[k]=db[k].filter(x=>x.id!==id);save()}
 function validDate(v){if(!v)return true;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(!m)return false;const d=new Date(+m[1],+m[2]-1,+m[3]);return d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]}
 let editingRecord=null;
-const editSchemas={tasks:[['v','Task name','text'],['cat','Category','text'],['due','Due date','date']],bookings:[['client','Client name','text'],['phone','Phone / WhatsApp','tel'],['date','Shoot date','date'],['pkg','Package / service','text'],['price','Agreed fee (₦)','number'],['paid','Amount paid (₦)','number'],['notes','Booking notes','textarea'],['status','Booking status','bookingStatus']],transactions:[['desc','Description','text'],['type','Type','select'],['category','Category','text'],['date','Date','date'],['amount','Amount (₦)','number']],notes:[['title','Note title','text'],['body','Note content','textarea']],packages:[['name','Package name','text'],['price','Package price (₦)','number']]};
+const editSchemas={tasks:[['v','Task name','text'],['cat','Category','text'],['due','Due date','date']],bookings:[['client','Client name','text'],['phone','Phone / WhatsApp','tel'],['date','Shoot date','date'],['pkg','Package / service','text'],['price','Agreed fee (₦)','number'],['paid','Amount paid (₦)','number'],['notes','Booking notes','textarea'],['status','Booking status','bookingStatus']],transactions:[['desc','Description','text'],['type','Type','select'],['category','Category','txCategory'],['date','Date','date'],['amount','Amount (₦)','number']],notes:[['title','Note title','text'],['body','Note content','textarea']],packages:[['name','Package name','text'],['price','Package price (₦)','number']]};
 function closeEditor(){const b=$('editBackdrop');if(b)b.classList.remove('open');editingRecord=null}
 function editRecord(k,id){
  const x=db[k]?.find(v=>v.id===id),schema=editSchemas[k];if(!x||!schema)return;
@@ -49,6 +49,7 @@ function editRecord(k,id){
  $('editFields').innerHTML=schema.map(([key,label,type])=>{
   const value=esc(key==='paid'?(x.paid??0):(x[key]??''));
   if(type==='bookingStatus')return '<label>'+label+'<select name="'+key+'">'+[['enquiry','Enquiry'],['confirmed','Confirmed'],['completed','Completed'],['cancelled','Cancelled']].map(([v,l])=>'<option value="'+v+'" '+((x.status||'enquiry')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';
+  if(type==='txCategory')return '<label>'+label+'<select name="'+key+'">'+['Photography','School','Personal','Transport','Food','Equipment','Other'].map(v=>'<option '+((x.category||'Other')===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
   if(type==='textarea')return '<label>'+label+'<textarea name="'+key+'" rows="4">'+value+'</textarea></label>';
   if(type==='select')return '<label>'+label+'<select name="'+key+'"><option value="income" '+(x.type==='income'?'selected':'')+'>Income</option><option value="expense" '+(x.type!=='income'?'selected':'')+'>Expense</option></select></label>';
   return '<label>'+label+'<input name="'+key+'" type="'+type+'" value="'+value+'" '+(type==='number'?'min="0" step="0.01"':'')+' '+(['v','client','name'].includes(key)?'required':'')+'></label>';
@@ -77,6 +78,7 @@ function saveEditor(event){
   const desc=get('desc'),type=get('type'),amount=get('amount');
   if(!desc)return alert('A transaction description is required.');
   if(!['income','expense'].includes(type))return alert('Choose income or expense.');
+  if(!validDate(get('date')))return alert('Choose a valid transaction date.');
   if(amount===''||!Number.isFinite(+amount)||+amount<=0)return alert('Enter an amount greater than zero.');
   Object.assign(x,{desc,type,category:get('category')||'Other',date:get('date')||x.date||localDate(),amount:+amount});
  }else if(key==='notes'){
