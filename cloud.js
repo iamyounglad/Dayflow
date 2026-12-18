@@ -187,5 +187,16 @@ async function handleAuthReturn(){
 }
 readSession();paintAuth();
 handleAuthReturn();
-if(session?.access_token){const savedOwner=localStorage.getItem(LOCAL_OWNER_KEY);if(session.user?.id&&savedOwner&&savedOwner!==session.user.id){storeSession(null);message('Saved account does not match this device workspace. Please sign in again.');}else if(online()){setTimeout(syncNow,500)}else if(session.user?.id&&savedOwner===session.user.id){window.dispatchEvent(new Event('dayflow-authenticated'));}}
+if(session?.access_token){
+ const savedOwner=localStorage.getItem(LOCAL_OWNER_KEY);
+ if(session.user?.id&&savedOwner&&savedOwner!==session.user.id){
+  storeSession(null);message('Saved account does not match this device workspace. Please sign in again.');
+ }else{
+  // Restore the authenticated workspace immediately on reload. Previously, a
+  // saved online session started sync but did not unlock the app shell until a
+  // later auth event, leaving returning users stuck on the sign-in screen.
+  window.dispatchEvent(new Event('dayflow-authenticated'));
+  if(online())setTimeout(syncNow,500);
+ }
+}
 })();
