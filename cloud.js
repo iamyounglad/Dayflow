@@ -3,7 +3,7 @@
 'use strict';
 const SUPABASE_URL='https://ldpzftapeyblvrxpmzgu.supabase.co';
 const SUPABASE_KEY='sb_publishable_llsPRa53MTUiBch3fy1S9g_bCAR-jlO';
-const AUTH_REDIRECT_URL='https://iamyounglad.github.io/Dayflow/';
+const authRedirectUrl=()=>location.origin+location.pathname;
 const SESSION_KEY='dayflowAuthSession';
 const BASE_KEY='dayflowSyncBase';
 const $=id=>document.getElementById(id);
@@ -19,7 +19,7 @@ async function api(path,opts={},token){
  if(token)headers.Authorization='Bearer '+token;
  const res=await fetch(SUPABASE_URL+path,{...opts,headers});
  const body=await res.text();let data=null;try{data=body?JSON.parse(body):null}catch{data=body}
- if(!res.ok)throw new Error(data?.msg||data?.message||data?.error_description||data?.hint||('Cloud request failed ('+res.status+')'));
+ if(!res.ok)throw new Error(data?.msg||data?.message||data?.error_description||data?.error||data?.hint||('Cloud request failed ('+res.status+')'));
  return data;
 }
 async function accessToken(){
@@ -38,7 +38,7 @@ function paintAuth(){
  if(signed){status(online()?'Account connected':'Offline — changes saved locally',online()?'Cloud sync is available.':'Reconnect to sync pending changes.',online()?'ONLINE':'QUEUED')}
  else status(online()?'Offline storage ready':'No internet connection','Sign in to turn on secure cloud sync.','LOCAL');
 }
-function normalize(data){const base={tasks:[],bookings:[],transactions:[],notes:[],packages:[],checks:[false,false,false,false,false],deleted:{}};return {...base,...(data||{}),deleted:{...(data?.deleted||{})},tasks:Array.isArray(data?.tasks)?data.tasks:[],bookings:Array.isArray(data?.bookings)?data.bookings:[],transactions:Array.isArray(data?.transactions)?data.transactions:[],notes:Array.isArray(data?.notes)?data.notes:[],packages:Array.isArray(data?.packages)?data.packages:[],projects:Array.isArray(data?.projects)?data.projects:[],checks:Array.isArray(data?.checks)?data.checks:base.checks};}
+function normalize(data){const base={tasks:[],bookings:[],transactions:[],notes:[],packages:[],projects:[],checks:[false,false,false,false,false],deleted:{}};return {...base,...(data||{}),deleted:{...(data?.deleted||{})},tasks:Array.isArray(data?.tasks)?data.tasks:[],bookings:Array.isArray(data?.bookings)?data.bookings:[],transactions:Array.isArray(data?.transactions)?data.transactions:[],notes:Array.isArray(data?.notes)?data.notes:[],packages:Array.isArray(data?.packages)?data.packages:[],projects:Array.isArray(data?.projects)?data.projects:[],checks:Array.isArray(data?.checks)?data.checks:base.checks};}
 function same(a,b){return JSON.stringify(a??null)===JSON.stringify(b??null)}
 function mergeData(remote,local,base){
  const out=normalize(remote),mine=normalize(local),prior=base?normalize(base):null,conflicts=[];
@@ -112,7 +112,7 @@ async function syncNow(){
   message('Cloud sync paused: '+e.message+(String(e.message).includes('DAY_SYNC_CONFLICT')?' Another device saved first. Tap Sync now to compare the latest cloud copy.':''));
  }finally{syncing=false}
 }
-window.dayflowAuth={async signIn(email,password){email=String(email||'').trim();if(!email||!password)throw new Error('Enter your email and password.');message('Signing in…');const s=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});if(s?.user&&!s.user.email_confirmed_at&&!s.user.confirmed_at){storeSession(null);throw new Error('Your email is not verified yet. Open the confirmation email, then sign in again.');}storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Signed in. Preparing your records…');await syncNow();return 'Signed in successfully.';},async createAccount(email,password){email=String(email||'').trim();if(!email)throw new Error('Enter your email address first.');if(!password||password.length<8)throw new Error('Use a password with at least 8 characters.');message('Creating your private DAY account…');const s=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(AUTH_REDIRECT_URL),{method:'POST',body:JSON.stringify({email,password})});if(s?.access_token&&s?.user&&(s.user.email_confirmed_at||s.user.confirmed_at)){storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Account created and email verified. Syncing your records…');await syncNow();return 'Account created. Your private workspace is ready.';}storeSession(null);return 'Account created. Check your email to confirm it, then sign in here.';},async resetPassword(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/recover?redirect_to='+encodeURIComponent(AUTH_REDIRECT_URL),{method:'POST',body:JSON.stringify({email})});return 'Password reset email sent. Check your inbox and spam folder.'},async resendVerification(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/resend',{method:'POST',body:JSON.stringify({type:'signup',email})});return 'Verification email requested. Check your inbox and spam folder.'}};
+window.dayflowAuth={async signIn(email,password){email=String(email||'').trim();if(!email||!password)throw new Error('Enter your email and password.');message('Signing in…');const s=await api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});if(s?.user&&!s.user.email_confirmed_at&&!s.user.confirmed_at){storeSession(null);throw new Error('Your email is not verified yet. Open the confirmation email, then sign in again.');}storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Signed in. Preparing your records…');await syncNow();return 'Signed in successfully.';},async createAccount(email,password){email=String(email||'').trim();if(!email)throw new Error('Enter your email address first.');if(!password||password.length<8)throw new Error('Use a password with at least 8 characters.');message('Creating your private DAY account…');const s=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(authRedirectUrl()),{method:'POST',body:JSON.stringify({email,password})});if(s?.access_token&&s?.user&&(s.user.email_confirmed_at||s.user.confirmed_at)){storeSession({...s,expires_at:Date.now()+(s.expires_in||3600)*1000});message('Account created and email verified. Syncing your records…');await syncNow();return 'Account created. Your private workspace is ready.';}storeSession(null);return 'Account created. Check your email to confirm it, then sign in here.';},async resetPassword(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/recover?redirect_to='+encodeURIComponent(AUTH_REDIRECT_URL),{method:'POST',body:JSON.stringify({email})});return 'Password reset email sent. Check your inbox and spam folder.'},async resendVerification(email){if(!email)throw new Error('Enter your email address first.');await api('/auth/v1/resend',{method:'POST',body:JSON.stringify({type:'signup',email})});return 'Verification email requested. Check your inbox and spam folder.'}};
 window.dayflowQueueSync=()=>{
  if(!session?.access_token||!online())return;
  clearTimeout(timer);timer=setTimeout(syncNow,1300);
