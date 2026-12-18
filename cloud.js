@@ -145,10 +145,22 @@ window.addEventListener('online',onOnline);window.addEventListener('offline',onO
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session?.access_token&&online())syncNow()});
 // Handle Supabase verification and recovery callbacks without treating a reset link as normal sign-in.
 async function finishRecovery(accessToken){
- const next=prompt('Email verified for password recovery. Enter your new password (at least 8 characters):');
- if(!next||next.length<8){message('Password reset not completed. Request a fresh reset link to try again.');return}
- try{await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:next})},accessToken);message('Password updated successfully. Please sign in with your new password.');}
- catch(e){message('Could not update password: '+e.message)}
+ const gate=$('authGate'),side=gate?.querySelector('.auth-form-side');
+ if(!gate||!side){message('Password recovery opened. Please request a new reset link and open it in DAYFLOW.');return}
+ gate.hidden=false;$('.app')?.classList.add('auth-locked');
+ const original=side.innerHTML;
+ side.innerHTML='<h2>Choose a new password</h2><p class="muted">Your reset link is verified. Set a new password to finish recovery.</p><form id="dayflowRecoveryForm"><label>New password<input id="dayflowNewPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label><label>Confirm new password<input id="dayflowConfirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Repeat your password"></label><button class="primary" type="submit">Update password</button></form><div class="auth-message" id="dayflowRecoveryMessage" aria-live="polite"></div><div class="auth-switch"><button id="dayflowRecoveryBack" type="button">Back to sign in</button></div>';
+ return new Promise(resolve=>{
+  $('dayflowRecoveryBack').onclick=()=>{side.innerHTML=original;resolve(false)};
+  $('dayflowRecoveryForm').onsubmit=async e=>{
+   e.preventDefault();const a=$('dayflowNewPassword').value,b=$('dayflowConfirmPassword').value,msg=$('dayflowRecoveryMessage');
+   if(a.length<8){msg.textContent='Use at least 8 characters.';return}
+   if(a!==b){msg.textContent='Passwords do not match. Please try again.';return}
+   msg.textContent='Updating password securely…';
+   try{await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:a})},accessToken);side.innerHTML=original;message('Password updated successfully. Please sign in with your new password.');resolve(true)}
+   catch(err){msg.textContent='Could not update password: '+err.message}
+  };
+ });
 }
 async function handleAuthReturn(){
  const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.replace(/^#/ ,''));
