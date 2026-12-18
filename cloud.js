@@ -13,7 +13,7 @@ const status=(title,detail,badge)=>{if($('cloudState'))$('cloudState').textConte
 const online=()=>navigator.onLine;
 const readSession=()=>{try{session=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{session=null}};
 const LOCAL_OWNER_KEY='dayflowLocalOwner';
-const storeSession=s=>{const owner=localStorage.getItem(LOCAL_OWNER_KEY),nextOwner=s?.user?.id;if(nextOwner&&owner&&owner!==nextOwner){db={tasks:[],bookings:[],transactions:[],notes:[],packages:[],checks:[false,false,false,false,false],deleted:{}};localStorage.setItem('dayflowData',JSON.stringify(db));localStorage.removeItem(BASE_KEY);if(typeof render==='function')render();message('Switched account. Loaded a clean private workspace for this user.');}if(nextOwner)localStorage.setItem(LOCAL_OWNER_KEY,nextOwner);session=s;if(s)localStorage.setItem(SESSION_KEY,JSON.stringify(s));else localStorage.removeItem(SESSION_KEY);paintAuth();if(s?.access_token)window.dispatchEvent(new Event('dayflow-authenticated'))};
+const storeSession=s=>{const owner=localStorage.getItem(LOCAL_OWNER_KEY),nextOwner=s?.user?.id;if(nextOwner&&owner&&owner!==nextOwner){db={tasks:[],bookings:[],transactions:[],notes:[],packages:[],projects:[],checks:[false,false,false,false,false],deleted:{}};localStorage.setItem('dayflowData',JSON.stringify(db));localStorage.removeItem(BASE_KEY);if(typeof render==='function')render();message('Switched account. Loaded a clean private workspace for this user.');}if(nextOwner)localStorage.setItem(LOCAL_OWNER_KEY,nextOwner);session=s;if(s)localStorage.setItem(SESSION_KEY,JSON.stringify(s));else localStorage.removeItem(SESSION_KEY);paintAuth();if(s?.access_token)window.dispatchEvent(new Event('dayflow-authenticated'))};
 async function api(path,opts={},token){
  const headers={'apikey':SUPABASE_KEY,'Content-Type':'application/json',...(opts.headers||{})};
  if(token)headers.Authorization='Bearer '+token;
@@ -38,11 +38,11 @@ function paintAuth(){
  if(signed){status(online()?'Account connected':'Offline — changes saved locally',online()?'Cloud sync is available.':'Reconnect to sync pending changes.',online()?'ONLINE':'QUEUED')}
  else status(online()?'Offline storage ready':'No internet connection','Sign in to turn on secure cloud sync.','LOCAL');
 }
-function normalize(data){const base={tasks:[],bookings:[],transactions:[],notes:[],packages:[],checks:[false,false,false,false,false],deleted:{}};return {...base,...(data||{}),deleted:{...(data?.deleted||{})},tasks:Array.isArray(data?.tasks)?data.tasks:[],bookings:Array.isArray(data?.bookings)?data.bookings:[],transactions:Array.isArray(data?.transactions)?data.transactions:[],notes:Array.isArray(data?.notes)?data.notes:[],packages:Array.isArray(data?.packages)?data.packages:[],checks:Array.isArray(data?.checks)?data.checks:base.checks};}
+function normalize(data){const base={tasks:[],bookings:[],transactions:[],notes:[],packages:[],checks:[false,false,false,false,false],deleted:{}};return {...base,...(data||{}),deleted:{...(data?.deleted||{})},tasks:Array.isArray(data?.tasks)?data.tasks:[],bookings:Array.isArray(data?.bookings)?data.bookings:[],transactions:Array.isArray(data?.transactions)?data.transactions:[],notes:Array.isArray(data?.notes)?data.notes:[],packages:Array.isArray(data?.packages)?data.packages:[],projects:Array.isArray(data?.projects)?data.projects:[],checks:Array.isArray(data?.checks)?data.checks:base.checks};}
 function same(a,b){return JSON.stringify(a??null)===JSON.stringify(b??null)}
 function mergeData(remote,local,base){
  const out=normalize(remote),mine=normalize(local),prior=base?normalize(base):null,conflicts=[];
- for(const key of ['tasks','bookings','transactions','notes','packages']){
+ for(const key of ['tasks','bookings','transactions','notes','packages','projects']){
   const rm=new Map(out[key].map(x=>[String(x.id),x])), lm=new Map(mine[key].map(x=>[String(x.id),x]));
   const bm=new Map((prior?.[key]||[]).map(x=>[String(x.id),x]));
   const ids=new Set([...rm.keys(),...lm.keys(),...bm.keys()]);
