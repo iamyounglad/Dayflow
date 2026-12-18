@@ -35,13 +35,19 @@ function paintAuth(){
  if(signed){status(online()?'Account connected':'Offline — changes saved locally',online()?'Cloud sync is available.':'Reconnect to sync pending changes.',online()?'ONLINE':'QUEUED')}
  else status(online()?'Offline storage ready':'No internet connection','Sign in to turn on secure cloud sync.','LOCAL');
 }
-function normalize(data){const base={tasks:[],bookings:[],transactions:[],notes:[],packages:[],checks:[false,false,false,false,false]};return {...base,...(data||{}),tasks:Array.isArray(data?.tasks)?data.tasks:[],bookings:Array.isArray(data?.bookings)?data.bookings:[],transactions:Array.isArray(data?.transactions)?data.transactions:[],notes:Array.isArray(data?.notes)?data.notes:[],packages:Array.isArray(data?.packages)?data.packages:[],checks:Array.isArray(data?.checks)?data.checks:base.checks};}
+function normalize(data){const base={tasks:[],bookings:[],transactions:[],notes:[],packages:[],checks:[false,false,false,false,false],deleted:{}};return {...base,...(data||{}),deleted:{...(data?.deleted||{})},tasks:Array.isArray(data?.tasks)?data.tasks:[],bookings:Array.isArray(data?.bookings)?data.bookings:[],transactions:Array.isArray(data?.transactions)?data.transactions:[],notes:Array.isArray(data?.notes)?data.notes:[],packages:Array.isArray(data?.packages)?data.packages:[],checks:Array.isArray(data?.checks)?data.checks:base.checks};}
 function mergeData(remote,local){
  const out=normalize(remote),mine=normalize(local);
  for(const key of ['tasks','bookings','transactions','notes','packages']){
   const map=new Map((out[key]||[]).map(x=>[String(x.id),x]));
   for(const x of mine[key]||[])map.set(String(x.id),x);
   out[key]=Array.from(map.values());
+ }
+ out.deleted={...(out.deleted||{})};
+ for(const key of ['tasks','bookings','transactions','notes','packages']){
+  out.deleted[key]=Array.from(new Set([...(out.deleted[key]||[]),...(mine.deleted?.[key]||[])].map(String)));
+  const gone=new Set(out.deleted[key]);
+  out[key]=out[key].filter(x=>!gone.has(String(x.id)));
  }
  out.checks=mine.checks||out.checks;
  return out;
