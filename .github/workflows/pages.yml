@@ -11,7 +11,39 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate app shell and required files
+        run: |
+          test -s index.html
+          test -s cloud.js
+          test -s sw.js
+          test -s manifest.webmanifest
+          test -s icons/dayflow.svg
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text()
+          for required in ("authGate", "cloudSignIn", "cloudSignUp", "cloudSyncNow", "cloudSignOut"):
+              assert f'id="{required}"' in html, f"Missing required auth/sync control: {required}"
+          assert 'name="viewport"' in html, "Missing mobile viewport metadata"
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>", html, re.I)
+          assert scripts, "No inline application script found"
+          for i, script in enumerate(scripts):
+              Path(f"/tmp/dayflow-inline-{i}.js").write_text(script)
+          print(f"Found and extracted {len(scripts)} inline script block(s)")
+          PY
+      - name: Syntax-check JavaScript
+        run: |
+          node --check cloud.js
+          for file in /tmp/dayflow-inline-*.js; do node --check "$file"; done
   deploy:
+    needs: validate
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
