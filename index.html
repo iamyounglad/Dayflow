@@ -34,47 +34,55 @@ function addBooking(){if(!$('client').value.trim())return;db.bookings.push({id:D
 function addTx(){if(!(+ $('txAmount').value>0)){alert('Enter an amount greater than zero.');$('txAmount').focus();return;}db.transactions.push({id:Date.now(),type:$('txType').value,amount:+$('txAmount').value,desc:$('txDesc').value,date:localDate()});$('txAmount').value=$('txDesc').value='';save()}function addNote(){if(!$('noteTitle').value.trim()&&!$('noteBody').value.trim())return;db.notes.push({id:Date.now(),title:$('noteTitle').value,body:$('noteBody').value});$('noteTitle').value=$('noteBody').value='';save()}
 function del(k,id){if(!confirm('Delete this record?'))return;db[k]=db[k].filter(x=>x.id!==id);save()}
 function validDate(v){if(!v)return true;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(!m)return false;const d=new Date(+m[1],+m[2]-1,+m[3]);return d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3]}
+let editingRecord=null;
+const editSchemas={tasks:[['v','Task name','text'],['cat','Category','text'],['due','Due date','date']],bookings:[['client','Client name','text'],['date','Shoot date','date'],['pkg','Package / service','text'],['price','Agreed fee (₦)','number']],transactions:[['desc','Description','text'],['type','Type','select'],['amount','Amount (₦)','number']],notes:[['title','Note title','text'],['body','Note content','textarea']],packages:[['name','Package name','text'],['price','Package price (₦)','number']]};
+function closeEditor(){const b=$('editBackdrop');if(b)b.classList.remove('open');editingRecord=null}
 function editRecord(k,id){
- const x=db[k].find(v=>v.id===id);if(!x)return;
- const ask=(label,value)=>prompt(label,value??'');
- const fail=message=>{alert(message);return};
- if(k==='tasks'){
-  const v=ask('Task',x.v);if(v===null)return;
-  const cat=ask('Category',x.cat);if(cat===null)return;
-  const due=ask('Due date (YYYY-MM-DD, leave blank for none)',x.due||'');if(due===null)return;
-  if(!v.trim())return fail('A task name is required.');
-  if(!validDate(due.trim()))return fail('Use a valid date in YYYY-MM-DD format.');
-  Object.assign(x,{v:v.trim(),cat:cat.trim()||'Personal',due:due.trim()});
- }else if(k==='bookings'){
-  const client=ask('Client name',x.client);if(client===null)return;
-  const date=ask('Shoot date (YYYY-MM-DD)',x.date);if(date===null)return;
-  const pkg=ask('Package / service',x.pkg);if(pkg===null)return;
-  const price=ask('Agreed fee (₦)',String(x.price||0));if(price===null)return;
-  if(!client.trim())return fail('A client name is required.');
-  if(!validDate(date.trim()))return fail('Use a valid shoot date in YYYY-MM-DD format.');
-  if(!Number.isFinite(+price)||+price<0)return fail('Enter a valid fee.');
-  Object.assign(x,{client:client.trim(),date:date.trim(),pkg:pkg.trim(),price:+price});
- }else if(k==='transactions'){
-  const desc=ask('Description',x.desc);if(desc===null)return;
-  const type=ask('Type (income or expense)',x.type||'expense');if(type===null)return;
-  const amount=ask('Amount (₦)',String(x.amount));if(amount===null)return;
-  if(!desc.trim())return fail('A transaction description is required.');
-  if(!['income','expense'].includes(type.trim().toLowerCase()))return fail('Type must be income or expense.');
-  if(!Number.isFinite(+amount)||+amount<=0)return fail('Enter an amount greater than zero.');
-  Object.assign(x,{desc:desc.trim(),type:type.trim().toLowerCase(),amount:+amount});
- }else if(k==='notes'){
-  const title=ask('Note title',x.title);if(title===null)return;
-  const body=ask('Note content',x.body);if(body===null)return;
-  if(!title.trim()&&!body.trim())return fail('A note needs a title or some content.');
-  Object.assign(x,{title:title.trim(),body:body.trim()});
- }else if(k==='packages'){
-  const name=ask('Package name',x.name);if(name===null)return;
-  const price=ask('Package price (₦)',String(x.price||0));if(price===null)return;
-  if(!name.trim())return fail('A package name is required.');
-  if(!Number.isFinite(+price)||+price<0)return fail('Enter a valid package price.');
-  Object.assign(x,{name:name.trim(),price:+price});
+ const x=db[k]?.find(v=>v.id===id),schema=editSchemas[k];if(!x||!schema)return;
+ editingRecord={key:k,id};
+ $('editTitle').textContent='Edit '+({tasks:'task',bookings:'booking',transactions:'transaction',notes:'note',packages:'package'}[k]);
+ $('editHint').textContent='Make your changes, then save this record.';
+ $('editFields').innerHTML=schema.map(([key,label,type])=>{
+  const value=esc(x[key]??'');
+  if(type==='textarea')return '<label>'+label+'<textarea name="'+key+'" rows="4">'+value+'</textarea></label>';
+  if(type==='select')return '<label>'+label+'<select name="'+key+'"><option value="income" '+(x.type==='income'?'selected':'')+'>Income</option><option value="expense" '+(x.type!=='income'?'selected':'')+'>Expense</option></select></label>';
+  return '<label>'+label+'<input name="'+key+'" type="'+type+'" value="'+value+'" '+(type==='number'?'min="0" step="0.01"':'')+' '+(['v','client','name'].includes(key)?'required':'')+'></label>';
+ }).join('');
+ $('editBackdrop').classList.add('open');
+ const first=$('editFields').querySelector('input,textarea,select');if(first)first.focus();
+}
+function saveEditor(event){
+ event.preventDefault();if(!editingRecord)return;
+ const {key,id}=editingRecord,x=db[key].find(v=>v.id===id);if(!x)return closeEditor();
+ const form=new FormData(event.currentTarget),get=k=>String(form.get(k)??'').trim();
+ if(key==='tasks'){
+  const v=get('v'),cat=get('cat'),due=get('due');
+  if(!v)return alert('A task name is required.');
+  if(!validDate(due))return alert('Choose a valid due date.');
+  Object.assign(x,{v,cat:cat||'Personal',due});
+ }else if(key==='bookings'){
+  const client=get('client'),date=get('date'),pkg=get('pkg'),price=get('price');
+  if(!client)return alert('A client name is required.');
+  if(!validDate(date))return alert('Choose a valid shoot date.');
+  if(price===''||!Number.isFinite(+price)||+price<0)return alert('Enter a valid fee.');
+  Object.assign(x,{client,date,pkg,price:+price});
+ }else if(key==='transactions'){
+  const desc=get('desc'),type=get('type'),amount=get('amount');
+  if(!desc)return alert('A transaction description is required.');
+  if(!['income','expense'].includes(type))return alert('Choose income or expense.');
+  if(amount===''||!Number.isFinite(+amount)||+amount<=0)return alert('Enter an amount greater than zero.');
+  Object.assign(x,{desc,type,amount:+amount});
+ }else if(key==='notes'){
+  const title=get('title'),body=get('body');
+  if(!title&&!body)return alert('A note needs a title or some content.');
+  Object.assign(x,{title,body});
+ }else if(key==='packages'){
+  const name=get('name'),price=get('price');
+  if(!name)return alert('A package name is required.');
+  if(price===''||!Number.isFinite(+price)||+price<0)return alert('Enter a valid package price.');
+  Object.assign(x,{name,price:+price});
  }
- save();
+ closeEditor();save();
 }
 function toggle(id){let t=db.tasks.find(x=>x.id===id);if(t)t.done=!t.done;save()}function calcSavings(){let inc=db.transactions.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0),out=db.transactions.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0),p=inc-out,pct=Math.max(0,Math.min(100,+$('savePct').value||0));$('profit').textContent=money(p);$('saving').textContent=money(Math.max(0,p)*pct/100)}
 function calculate(){let a=+$('calcA').value,b=+$('calcB').value,o=$('calcOp').value;if(!$('calcA').value||!$('calcB').value||o==='/'&&b===0){$('calcResult').textContent='Enter valid numbers (cannot divide by zero).';return}let r=o==='+'?a+b:o==='-'?a-b:o==='*'?a*b:a/b;$('calcResult').textContent=Number(r.toFixed(8)).toLocaleString('en-NG')}
