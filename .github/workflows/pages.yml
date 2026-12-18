@@ -29,7 +29,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text()
-          for required in ("authGate", "cloudSignIn", "cloudSignUp", "cloudSyncNow", "cloudSignOut"):
+          for required in ("authGate", "gateForm", "gateEmail", "gatePassword", "gateSubmit", "gateSwitch", "cloudSyncNow", "cloudSignOut"):
               assert f'id="{required}"' in html, f"Missing required auth/sync control: {required}"
           assert 'name="viewport"' in html, "Missing mobile viewport metadata"
           scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, re.I | re.S)
