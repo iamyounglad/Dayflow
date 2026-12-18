@@ -1,25 +1,15 @@
-# DAY
+# DAYFLOW v2 — React rebuild
 
-DAY is a mobile-first, installable planner and photography-business organizer with online account access and local-first records.
+A modular, typed, mobile-first personal workspace inspired by Notion, ClickUp, and HoneyBook, with finance and offline-first storage.
 
-## Use DAY on Android now
-1. Open https://iamyounglad.github.io/Dayflow/ in **Google Chrome** on your phone.
-2. Sign up or sign in. Complete the email verification if requested.
-3. In Chrome, tap **⋮ → Install app** (or **Add to Home screen**).
-4. Launch DAY from the new home-screen icon. It opens in an app-like standalone window.
+## Stack
+React 19 + TypeScript · Vite · Supabase Auth/Postgres/RLS · IndexedDB · PWA/Workbox · GitHub Actions/Pages.
 
-## Branding\n- Clean DAY app icon: a dark rounded tile with a crisp white D/check symbol and restrained blue accent.\n\n## Features
-- Daily planner with categories, due dates and completion
-- Photography client bookings and package price list
-- Income, expenses, net balance and savings calculator
-- Notes, quick capture, calculator and photoshoot checklist
-- JSON backup and restore
-- Account sign-in, email verification, password recovery and private per-account cloud sync
-- Local-first access and service-worker app-shell caching for offline loading
-- Due-task and booking notifications while the app is open (browser notification permission required)
+## Auth
+Existing account sign-in only; public account creation is disabled. Password recovery available. Supabase manages sessions; never store passwords locally.
 
-## Deployment and checks
-GitHub Actions validates required app files and JavaScript syntax, then deploys the app to GitHub Pages on pushes to main.
+## Local development
+Use Node.js 20+. Copy `.env.example` to `.env.local`, set the Supabase publishable key, run `npm install` and `npm run dev`. Run `npm run typecheck` and `npm run build` before deployment.
 
-## Current platform note
-DAY is a Progressive Web App (PWA), not yet a packaged Android APK. Installing it from Chrome adds an app icon and standalone launch experience without needing Play Store installation. Browser notification delivery while DAY is fully closed is not guaranteed; native push/background notification support requires a packaged/native implementation.
+## Migration safety
+This work is on `react-rebuild`. Production `main` and existing Supabase tables are untouched until the new app is reviewed and migration-tested. Initial shell includes auth UI, workspace module navigation, and IndexedDB task CRUD. The next milestone is feature modules and a secure conflict-aware sync layer; cloud writes are not yet enabled in this scaffold.
